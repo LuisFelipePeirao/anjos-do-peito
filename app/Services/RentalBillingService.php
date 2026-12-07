@@ -21,9 +21,15 @@ class RentalBillingService
         return $competence->copy()->startOfMonth()->day(min($day, $competence->daysInMonth));
     }
 
-    private function generate(CessaoBomba $loan, Carbon $today): int
+    public function generate(CessaoBomba $loan, Carbon $today): int
     {
         return DB::transaction(function () use ($loan, $today) {
+            $loan = CessaoBomba::query()->lockForUpdate()->findOrFail($loan->id);
+            if ($loan->tipo !== 'aluguel' || ! in_array($loan->situacao, ['ativa', 'atrasada'], true)
+                || $loan->data_devolucao || ! $loan->proxima_cobranca_em || ! $loan->dia_vencimento) {
+                return 0;
+            }
+
             $created = 0;
             $cursor = $loan->proxima_cobranca_em->copy()->startOfMonth();
             while ($cursor->lte($today->copy()->startOfMonth())) {

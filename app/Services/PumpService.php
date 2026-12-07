@@ -97,6 +97,8 @@ class PumpService
 
             abort_unless($loan, 409);
 
+            app(RentalBillingService::class)->generate($loan, Carbon::parse($data['returned_at'])->startOfDay());
+
             $loan->update([
                 'id_usuario_devolucao' => $userId,
                 'data_devolucao' => $data['returned_at'],

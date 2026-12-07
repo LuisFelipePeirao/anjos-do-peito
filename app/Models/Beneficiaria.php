@@ -33,4 +33,9 @@ class Beneficiaria extends Model
     {
         return $this->hasMany(Distribuicao::class, 'id_beneficiaria');
     }
+
+    public function cessoes(): HasMany
+    {
+        return $this->hasMany(CessaoBomba::class, 'id_beneficiaria');
+    }
 }

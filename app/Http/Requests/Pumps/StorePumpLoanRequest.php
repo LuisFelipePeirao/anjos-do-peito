@@ -105,8 +105,10 @@ class StorePumpLoanRequest extends FormRequest
         }
 
         $value = preg_replace('/[^\d,.-]/', '', (string) $value);
-        $value = str_replace('.', '', $value);
-        $value = str_replace(',', '.', $value);
+        if (str_contains($value, ',')) {
+            $value = str_replace('.', '', $value);
+            $value = str_replace(',', '.', $value);
+        }
 
         return is_numeric($value) ? $value : $this->input('monthly_fee');
     }

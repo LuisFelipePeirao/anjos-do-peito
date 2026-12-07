@@ -507,9 +507,11 @@ const formatCpf = (value) => digitsOnly(value, 11)
     .replace(/(\d{3})(\d)/, '$1.$2')
     .replace(/(\d{3})(\d)/, '$1.$2')
     .replace(/(\d{3})(\d{1,2})$/, '$1-$2');
-const formatPhone = (value) => digitsOnly(value, 11)
-    .replace(/^(\d{2})(\d)/, '($1) $2')
-    .replace(/(\d{5})(\d{1,4})$/, '$1-$2');
+const formatPhone = (value) => {
+    const digits = digitsOnly(value, 11);
+    return digits.replace(/^(\d{2})(\d)/, '($1) $2')
+        .replace(digits.length <= 10 ? /(\d{4})(\d{1,4})$/ : /(\d{5})(\d{1,4})$/, '$1-$2');
+};
 const formatCep = (value) => digitsOnly(value, 8).replace(/(\d{5})(\d)/, '$1-$2');
 const formatCurrencyBrl = (value) => {
     if (!value.includes('R$') && /^\d+[.,]\d{1,2}$/.test(value)) {

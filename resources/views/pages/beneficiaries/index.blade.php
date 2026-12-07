@@ -35,9 +35,10 @@
             'Situação',
         ]" :data="$beneficiaries"
             :action="route('beneficiaries.index')" :delete-confirmation="[
-                    'title' => 'Excluir beneficiária?',
+                    'title' => 'Inativar beneficiária?',
                     'message' => 'O cadastro será inativado para preservar o histórico de atendimentos da beneficiária. Deseja continuar?',
-                    'confirmLabel' => 'Excluir beneficiária',
+                    'confirmLabel' => 'Inativar beneficiária',
+                    'method' => 'PATCH',
                     'variant' => 'danger',
                 ]" :filters="[
             'search' => [

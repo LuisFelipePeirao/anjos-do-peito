@@ -79,11 +79,52 @@ class BeneficiaryService
 
     public function showData(Beneficiaria $beneficiaria, ?int $childId, string $tab): array
     {
-        $beneficiaria->load(['endereco.cep', 'criancas']);
+        $beneficiaria->load(['endereco.cep', 'criancas', 'atendimentos.local', 'atendimentos.usuario', 'cessoes.bomba', 'distribuicoes.itens.material', 'distribuicoes.usuario']);
         $tabs = ['overview', 'attendances', 'pumps', 'donations', 'history', 'babies'];
+
+        $attendanceRows = $beneficiaria->atendimentos->sortByDesc('data_hora')->map(fn ($attendance) => [
+            'date' => $attendance->data_hora->format('d/m/Y H:i'),
+            'location' => $attendance->local?->nome ?? '-',
+            'professional' => $attendance->usuario?->nome ?? '-',
+            'status' => match ($attendance->situacao) {
+                'em_atendimento' => 'Em andamento', 'realizado' => 'Realizado', 'agendado' => 'Agendado',
+                'cancelado' => 'Cancelado', default => str($attendance->situacao)->replace('_', ' ')->ucfirst()->toString(),
+            },
+            '_actions' => auth()->user()?->canManageAttendances() ? ['view' => route('attendances.show', $attendance), 'items' => []] : [],
+        ]);
+        $pumpRows = $beneficiaria->cessoes->sortByDesc('data_retirada')->map(fn ($loan) => [
+            'code' => $loan->bomba?->codigo ?? '-',
+            'type' => $loan->tipo === 'aluguel' ? 'Aluguel' : 'Empréstimo',
+            'withdrawn_at' => $loan->data_retirada->format('d/m/Y'),
+            'return_at' => ($loan->data_devolucao ?? $loan->data_prevista_devolucao)?->format('d/m/Y') ?? '-',
+            'status' => match ($loan->situacao) {
+                'ativa' => $loan->data_prevista_devolucao?->lt(today()) ? 'Em atraso' : 'Emprestada',
+                'atrasada' => 'Em atraso', 'finalizada' => 'Realizado', 'cancelada' => 'Cancelado', default => $loan->situacao,
+            },
+            '_actions' => $loan->bomba ? ['view' => route('pumps.show', $loan->bomba), 'items' => []] : [],
+        ]);
+        $donationRows = $beneficiaria->distribuicoes->sortByDesc('data_hora')->flatMap(fn ($distribution) => $distribution->itens->map(fn ($item) => [
+            'date' => $distribution->data_hora->format('d/m/Y H:i'),
+            'material' => $item->material?->nome ?? '-',
+            'quantity' => $item->quantidade.' '.($item->material?->unidade_medida ?? ''),
+            'responsible' => $distribution->usuario?->nome ?? '-',
+            'status' => ['pendente' => 'Pendente', 'entregue' => 'Entregue', 'cancelada' => 'Cancelado'][$distribution->situacao] ?? $distribution->situacao,
+        ]));
+        $history = collect([['date' => $beneficiaria->created_at, 'title' => 'Cadastro realizado', 'description' => 'Beneficiária cadastrada no sistema da ONG.']])
+            ->concat($beneficiaria->atendimentos->map(fn ($attendance) => ['date' => $attendance->data_hora, 'title' => 'Atendimento registrado', 'description' => $attendance->local?->nome ?? 'Atendimento vinculado à beneficiária.']))
+            ->concat($beneficiaria->cessoes->flatMap(fn ($loan) => collect([
+                ['date' => $loan->data_retirada, 'title' => 'Saída de bomba', 'description' => $loan->bomba?->codigo ?? 'Bomba de leite'],
+                $loan->data_devolucao ? ['date' => $loan->data_devolucao, 'title' => 'Devolução de bomba', 'description' => $loan->bomba?->codigo ?? 'Bomba de leite'] : null,
+            ])->filter()))
+            ->concat($beneficiaria->distribuicoes->map(fn ($distribution) => ['date' => $distribution->data_hora, 'title' => 'Distribuição registrada', 'description' => $distribution->itens->map(fn ($item) => $item->material?->nome)->filter()->join(', ')]))
+            ->sortByDesc('date')->values();
 
         return [
             'beneficiaria' => $beneficiaria,
+            'attendanceRows' => $attendanceRows,
+            'pumpRows' => $pumpRows,
+            'donationRows' => $donationRows,
+            'history' => $history,
             'childToEdit' => $childId ? $beneficiaria->criancas->firstWhere('id', $childId) : null,
             'sexOptions' => StoreChildRequest::sexOptions(),
             'tab' => in_array($tab, $tabs, true) ? $tab : 'overview',
@@ -148,7 +189,7 @@ class BeneficiaryService
             return null;
         }
 
-        $cep = $address?->cep ?? new Cep();
+        $cep = $address?->cep ?? new Cep;
         $cep->fill([
             'cep' => (int) $data['cep'],
             'cidade' => $data['cidade'],
@@ -157,7 +198,7 @@ class BeneficiaryService
             'logradouro' => $data['logradouro'] ?? null,
         ])->save();
 
-        $address ??= new Endereco();
+        $address ??= new Endereco;
         $address->fill([
             'id_cep' => $cep->id,
             'numero' => $data['numero'] ?? null,

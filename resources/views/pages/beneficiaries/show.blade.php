@@ -71,19 +71,23 @@
         </article>
         @endif
 
-        @if (in_array($tab, ['attendances', 'pumps', 'donations'], true))
-            @php
-                $sectionNames = ['attendances' => 'Atendimentos', 'pumps' => 'Bombas', 'donations' => 'Doações'];
-            @endphp
-            <article class="rounded-[8px] border border-[#eadfe0] bg-white p-10 text-center shadow-[0_14px_35px_rgba(28,25,23,0.05)]">
-                <x-lucide-inbox class="mx-auto h-8 w-8 text-[#98a2b3]" />
-                <h3 class="mt-3 text-lg font-bold text-[#111827]">Nenhum registro de {{ mb_strtolower($sectionNames[$tab]) }}</h3>
-                <p class="mt-1 text-sm text-[#667085]">Os registros vinculados a esta beneficiária aparecerão nesta aba.</p>
-            </article>
+        @if ($tab === 'attendances')
+            <x-tables.datatable :header="['Data e hora', 'Local', 'Profissional', 'Situação']" :data="$attendanceRows" :show-actions="false" />
+        @elseif ($tab === 'pumps')
+            <x-tables.datatable :header="['Bomba', 'Tipo', 'Retirada', 'Devolução realizada ou prevista', 'Situação']" :data="$pumpRows" :show-actions="false" />
+        @elseif ($tab === 'donations')
+            <x-tables.datatable :header="['Data e hora', 'Material', 'Quantidade', 'Responsável', 'Situação']" :data="$donationRows" :show-actions="false" />
         @elseif ($tab === 'history')
-            <article class="overflow-hidden rounded-[8px] border border-[#eadfe0] bg-white shadow-[0_14px_35px_rgba(28,25,23,0.05)]">
+            <article class="overflow-hidden rounded-lg border border-[#eadfe0] bg-white shadow-[0_14px_35px_rgba(28,25,23,0.05)]">
                 <div class="border-b border-[#f0e7e8] p-5"><h3 class="text-lg font-bold text-[#111827]">Histórico da beneficiária</h3><p class="mt-1 text-sm text-[#667085]">Movimentações e registros relacionados ao cadastro.</p></div>
-                <div class="p-5"><div class="flex gap-3"><div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#f0dadd] bg-white text-[#a62d5b]"><x-lucide-user-plus class="h-4 w-4" /></div><div><p class="text-xs font-semibold text-[#667085]">{{ $beneficiaria->created_at->format('d/m/Y') }}</p><p class="mt-1 text-sm font-bold text-[#111827]">Cadastro realizado</p><p class="mt-1 text-sm text-[#667085]">Beneficiária cadastrada no sistema da ONG.</p></div></div></div>
+                <div class="space-y-5 p-5">
+                    @foreach ($history as $event)
+                        <div class="flex gap-3">
+                            <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#f0dadd] bg-white text-[#a62d5b]"><x-lucide-history class="h-4 w-4" /></div>
+                            <div><p class="text-xs font-semibold text-[#667085]">{{ $event['date']->format('d/m/Y') }}</p><p class="mt-1 text-sm font-bold text-[#111827]">{{ $event['title'] }}</p><p class="mt-1 text-sm text-[#667085]">{{ $event['description'] }}</p></div>
+                        </div>
+                    @endforeach
+                </div>
             </article>
         @endif
     </section>
